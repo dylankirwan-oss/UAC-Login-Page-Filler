@@ -1,0 +1,52 @@
+// ==UserScript==
+// @name         Auto-fill Mandiant Login
+// @namespace    http://tampermonkey.net/
+// @version      1.0
+// @description  Automatically fills the email field on the specified Mandiant login page
+// @author       You
+// @match        https://login-md.mandiant-aws-prod.s.off.goog/*
+// @grant        none
+// @run-at       document-end
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    const targetEmail = 'dylankirwan@google.com';
+
+    // Function to inject the email into the input field
+    function fillEmailField() {
+        // Looks for common login input attributes (type=email, type=text, or name/id containing 'login' or 'username')
+        const emailInput = document.querySelector('input[type="email"]') ||
+                           document.querySelector('input[name="username"]') ||
+                           document.querySelector('input[id*="username"]') ||
+                           document.querySelector('input[type="text"]');
+
+        if (emailInput && !emailInput.value) {
+            emailInput.value = targetEmail;
+
+            // Trigger input and change events so the page's frontend framework (React/Angular/Vue) registers the change
+            emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+            emailInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+            console.log('Tampermonkey: Email field successfully populated.');
+            return true; // Success
+        }
+        return false;
+    }
+
+    // Try filling immediately if the page loads incredibly fast
+    if (fillEmailField()) return;
+
+    // Set up an observer to watch for the input field to be rendered dynamically
+    const observer = new MutationObserver((mutations, obs) => {
+        if (fillEmailField()) {
+            obs.disconnect(); // Stop observing once we've successfully filled the field
+        }
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+})();
